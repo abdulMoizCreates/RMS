@@ -1,7 +1,22 @@
+import { readFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
 const baseUrl = "http://localhost:3000";
 const browser = await chromium.launch();
+
+function hasSupabaseEnv() {
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL) return true;
+
+  try {
+    return /^NEXT_PUBLIC_SUPABASE_URL=\S+/m.test(
+      readFileSync(".env.local", "utf8"),
+    );
+  } catch {
+    return false;
+  }
+}
+
+const supabaseConfigured = hasSupabaseEnv();
 
 let ready = false;
 for (let i = 0; i < 30; i += 1) {
@@ -75,22 +90,39 @@ const register = await open("/register", { width: 1440, height: 900 });
 await register.getByRole("button", { name: "Create account" }).click();
 await register.getByText("Enter your full name.").waitFor();
 await register.screenshot({ path: "D:/tmp/auth-register-errors.png" });
-
-await register.getByLabel("Full name").fill("Ayesha Khan");
-await register.getByLabel("Email").fill("ayesha@example.com");
-await register.getByLabel("Password", { exact: true }).fill("password123");
-await register.getByLabel("Confirm password").fill("password123");
-await register.getByRole("button", { name: "Create account" }).click();
-await register
-  .getByText("Authentication is not configured yet.", { exact: false })
-  .waitFor();
-await register.screenshot({ path: "D:/tmp/auth-register-config.png" });
 await register.close();
+
+if (!supabaseConfigured) {
+  const registerConfig = await open("/register", { width: 1440, height: 900 });
+  await registerConfig.getByLabel("Full name").fill("Ayesha Khan");
+  await registerConfig.getByLabel("Email").fill("ayesha@example.com");
+  await registerConfig
+    .getByLabel("Password", { exact: true })
+    .fill("password123");
+  await registerConfig.getByLabel("Confirm password").fill("password123");
+  await registerConfig.getByRole("button", { name: "Create account" }).click();
+  await registerConfig
+    .getByText("Authentication is not configured yet.", { exact: false })
+    .waitFor();
+  await registerConfig.screenshot({ path: "D:/tmp/auth-register-config.png" });
+  await registerConfig.close();
+}
 
 const login = await open("/login", { width: 1440, height: 900 });
 await login.getByRole("button", { name: "Sign in" }).click();
 await login.getByText("Enter your email address.").waitFor();
 await login.screenshot({ path: "D:/tmp/auth-login-errors.png" });
+
+if (supabaseConfigured) {
+  await login.getByLabel("Email").fill("nobody@example.com");
+  await login.getByLabel("Password").fill("wrongpassword");
+  await login.getByRole("button", { name: "Sign in" }).click();
+  await login
+    .getByText("Email or password is incorrect. Please try again.")
+    .waitFor({ timeout: 20000 });
+  await login.screenshot({ path: "D:/tmp/auth-live-login-error.png" });
+}
+
 await login.close();
 
 const loginNotice = await open("/login?authError=link_invalid", {
@@ -107,12 +139,16 @@ const forgot = await open("/forgot-password", { width: 1440, height: 900 });
 await forgot.getByRole("button", { name: "Send reset link" }).click();
 await forgot.getByText("Enter your email address.").waitFor();
 await forgot.screenshot({ path: "D:/tmp/auth-forgot-errors.png" });
-await forgot.getByLabel("Email").fill("ayesha@example.com");
-await forgot.getByRole("button", { name: "Send reset link" }).click();
-await forgot
-  .getByText("Authentication is not configured yet.", { exact: false })
-  .waitFor();
-await forgot.screenshot({ path: "D:/tmp/auth-forgot-config.png" });
+
+if (!supabaseConfigured) {
+  await forgot.getByLabel("Email").fill("ayesha@example.com");
+  await forgot.getByRole("button", { name: "Send reset link" }).click();
+  await forgot
+    .getByText("Authentication is not configured yet.", { exact: false })
+    .waitFor();
+  await forgot.screenshot({ path: "D:/tmp/auth-forgot-config.png" });
+}
+
 await forgot.close();
 
 const reset = await open("/reset-password", { width: 1440, height: 900 });
@@ -124,11 +160,28 @@ await reset.screenshot({ path: "D:/tmp/auth-reset-errors.png" });
 await reset.getByLabel("New password", { exact: true }).fill("password123");
 await reset.getByLabel("Confirm new password").fill("password123");
 await reset.getByRole("button", { name: "Update password" }).click();
-await reset
-  .getByText("Authentication is not configured yet.", { exact: false })
-  .waitFor();
-await reset.screenshot({ path: "D:/tmp/auth-reset-config.png" });
+
+if (supabaseConfigured) {
+  await reset
+    .getByText("This reset link is invalid or has expired.", { exact: false })
+    .waitFor({ timeout: 20000 });
+  await reset.screenshot({ path: "D:/tmp/auth-live-reset-error.png" });
+} else {
+  await reset
+    .getByText("Authentication is not configured yet.", { exact: false })
+    .waitFor();
+  await reset.screenshot({ path: "D:/tmp/auth-reset-config.png" });
+}
+
 await reset.close();
+
+const protectedPage = await open("/app/dashboard", { width: 1440, height: 900 });
+if (supabaseConfigured) {
+  console.log("protected route lands on:", protectedPage.url());
+} else {
+  console.log("protected route (no Supabase env) lands on:", protectedPage.url());
+}
+await protectedPage.close();
 
 await browser.close();
 console.log("screenshots saved");
