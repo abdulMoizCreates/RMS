@@ -6,7 +6,24 @@ export const metadata: Metadata = {
   description: "Sign in to your RMS restaurant workspace.",
 };
 
-export default function LoginPage() {
+// Auth pages render per request so proxy redirects and error notices stay current.
+export const instant = false;
+
+const authErrorMessages: Record<string, string> = {
+  link_invalid:
+    "That email link is invalid or has expired. Request a new reset email and try again.",
+  not_configured:
+    "Authentication is not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local to enable it.",
+};
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ authError?: string }>;
+}) {
+  const { authError } = await searchParams;
+  const error = authError ? authErrorMessages[authError] : undefined;
+
   return (
     <div>
       <h1 className="text-[2rem] font-semibold leading-[1.1] tracking-[-0.045em] text-ink">
@@ -19,7 +36,7 @@ export default function LoginPage() {
         Sign in to manage today&apos;s orders, kitchen and tables.
       </p>
 
-      <LoginForm />
+      <LoginForm initialError={error} />
     </div>
   );
 }

@@ -80,12 +80,17 @@
 - Passwords are never logged. Fields use appropriate `autocomplete` values.
 - Supabase Auth is wired through `@supabase/ssr` (`src/lib/supabase/server.ts`), creating the session in cookies.
 - When Supabase environment variables are absent, submission returns a clear configuration message instead of a fake success state. Registration with email confirmation enabled shows a "check your email" notice; a session redirects to the planned `/onboarding` route, and sign-in redirects to the planned `/app/dashboard` route.
-- Deliberately omitted until they are real: forgot-password link (`/forgot-password` not built), social sign-in, terms/privacy checkbox, and any newsletter/consent copy.
+- Password reset is complete: `/forgot-password` requests a Supabase reset email, `/reset-password` sets the new password, and `/auth/callback` safely exchanges the emailed code (only same-site `next` paths are allowed).
+- `src/proxy.ts` refreshes the Supabase session on `/app/*` and `/onboarding/*`, redirects signed-out visitors to `/login`, and sends signed-in visitors away from `/login` and `/register`. It no-ops when Supabase env vars are absent.
+- `/login` renders per request (`instant = false`) so proxy redirects and `/login?authError=…` notices are never cached. Auth errors map to friendly copy instead of echoing raw query strings.
+- Deliberately omitted until they are real: social sign-in, terms/privacy checkbox, and any newsletter/consent copy. Password reset requires an actual Supabase project before it can be tested end to end.
 - The right-panel photograph is the temporary `restaurant-interior.jpg` reference crop.
 
 ### Verification (auth)
 
-- Empty submissions show field-level errors and preserve values.
-- A valid submission with no Supabase configuration shows the configuration notice without resetting the form.
-- `npm run lint`, `tsc --noEmit` and `npm run build` pass; `/login` and `/register` build as static routes.
-- Checked at 1440×900, 834×1112 and 390×844; no horizontal overflow on mobile.
+- Empty submissions on `/login`, `/register`, `/forgot-password` and `/reset-password` show field-level errors and preserve values.
+- Valid submissions with no Supabase configuration show the configuration notice without resetting the form.
+- `/login?authError=link_invalid` renders the expired-link message in the error style.
+- `npm run lint`, `tsc --noEmit` and `npm run build` pass. `/register`, `/forgot-password` and `/reset-password` are static; `/login` and `/auth/callback` are dynamic.
+- Checked all four auth screens at 1440×900, 834×1112 and 390×844; no horizontal overflow on mobile.
+- The reset flow cannot be exercised until Supabase credentials exist: email delivery, code exchange, session refresh and the protected-route redirect are wired but unverified.

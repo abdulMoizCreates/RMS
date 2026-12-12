@@ -48,7 +48,12 @@ for (const [name, viewport] of [
   ["tablet", { width: 834, height: 1112 }],
   ["mobile", { width: 390, height: 844 }],
 ]) {
-  for (const route of ["login", "register"]) {
+  for (const route of [
+    "login",
+    "register",
+    "forgot-password",
+    "reset-password",
+  ]) {
     const page = await open(`/${route}`, viewport);
     await page.screenshot({
       path: `D:/tmp/auth-${route}-${name}.png`,
@@ -87,6 +92,43 @@ await login.getByRole("button", { name: "Sign in" }).click();
 await login.getByText("Enter your email address.").waitFor();
 await login.screenshot({ path: "D:/tmp/auth-login-errors.png" });
 await login.close();
+
+const loginNotice = await open("/login?authError=link_invalid", {
+  width: 1440,
+  height: 900,
+});
+await loginNotice
+  .getByText("That email link is invalid or has expired.", { exact: false })
+  .waitFor();
+await loginNotice.screenshot({ path: "D:/tmp/auth-login-notice.png" });
+await loginNotice.close();
+
+const forgot = await open("/forgot-password", { width: 1440, height: 900 });
+await forgot.getByRole("button", { name: "Send reset link" }).click();
+await forgot.getByText("Enter your email address.").waitFor();
+await forgot.screenshot({ path: "D:/tmp/auth-forgot-errors.png" });
+await forgot.getByLabel("Email").fill("ayesha@example.com");
+await forgot.getByRole("button", { name: "Send reset link" }).click();
+await forgot
+  .getByText("Authentication is not configured yet.", { exact: false })
+  .waitFor();
+await forgot.screenshot({ path: "D:/tmp/auth-forgot-config.png" });
+await forgot.close();
+
+const reset = await open("/reset-password", { width: 1440, height: 900 });
+await reset.getByRole("button", { name: "Update password" }).click();
+await reset
+  .getByText("Use at least 8 characters for your password.")
+  .waitFor();
+await reset.screenshot({ path: "D:/tmp/auth-reset-errors.png" });
+await reset.getByLabel("New password", { exact: true }).fill("password123");
+await reset.getByLabel("Confirm new password").fill("password123");
+await reset.getByRole("button", { name: "Update password" }).click();
+await reset
+  .getByText("Authentication is not configured yet.", { exact: false })
+  .waitFor();
+await reset.screenshot({ path: "D:/tmp/auth-reset-config.png" });
+await reset.close();
 
 await browser.close();
 console.log("screenshots saved");

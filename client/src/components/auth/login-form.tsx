@@ -5,12 +5,14 @@ import { useActionState, useState } from "react";
 import { loginAction } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
-import { initialAuthState } from "@/lib/auth/types";
+import { initialAuthState, type AuthState } from "@/lib/auth/types";
 
-export function LoginForm() {
+export function LoginForm({ initialError }: { initialError?: string }) {
   const [state, formAction, pending] = useActionState(
     loginAction,
-    initialAuthState,
+    initialError
+      ? ({ status: "error", message: initialError } satisfies AuthState)
+      : initialAuthState,
   );
   const [values, setValues] = useState({ email: "", password: "" });
 
