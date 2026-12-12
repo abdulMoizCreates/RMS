@@ -31,11 +31,19 @@ function ClocheMark({ className }: Readonly<{ className?: string }>) {
   );
 }
 
-export function Logo({ className }: Readonly<{ className?: string }>) {
+export function Logo({
+  className,
+  tone = "dark",
+}: Readonly<{ className?: string; tone?: "dark" | "light" }>) {
   return (
     <span className={cn("inline-flex items-center gap-3", className)}>
       <ClocheMark className="text-accent" />
-      <span className="text-xl font-semibold tracking-[-0.03em] text-ink">
+      <span
+        className={cn(
+          "text-xl font-semibold tracking-[-0.03em]",
+          tone === "light" ? "text-surface-white" : "text-ink",
+        )}
+      >
         RMS
       </span>
     </span>

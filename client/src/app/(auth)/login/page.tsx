@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { startDemoSessionAction } from "@/app/app/actions";
 import { LoginForm } from "@/components/auth/login-form";
+import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Sign in — RMS",
@@ -37,6 +39,20 @@ export default async function LoginPage({
       </p>
 
       <LoginForm initialError={error} />
+
+      <div className="mt-8 border-t border-border pt-6">
+        <p className="text-[0.68rem] font-medium uppercase tracking-[0.16em] text-text-secondary">
+          Temporary preview
+        </p>
+        <form action={startDemoSessionAction} className="mt-3">
+          <Button type="submit" variant="secondary" size="lg" className="w-full">
+            Open demo dashboard
+          </Button>
+        </form>
+        <p className="mt-2 text-xs leading-5 text-text-secondary">
+          Uses sample data. No account or membership is created.
+        </p>
+      </div>
     </div>
   );
 }
